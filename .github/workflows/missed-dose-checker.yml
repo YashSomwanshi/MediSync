@@ -1,0 +1,30 @@
+name: Missed Dose Checker
+on:
+  schedule:
+    - cron: '*/15 * * * *'  # Every 15 minutes (missed dose + pre-reminders)
+  workflow_dispatch:  # Allow manual trigger
+
+jobs:
+  check-missed-doses:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Missed Dose Check
+        run: |
+          curl -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/send-missed-dose-notifications" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Content-Type: application/json"
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+  pre-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Pre-Reminder Emails (5 min prior)
+        run: |
+          curl -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/send-pre-reminder-emails" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Content-Type: application/json"
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
