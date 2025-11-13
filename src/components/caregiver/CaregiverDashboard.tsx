@@ -138,7 +138,13 @@ export default function CaregiverDashboard({ userId }: CaregiverDashboardProps) 
       });
 
       const filteredPatients = patientsWithData.filter(Boolean);
-      setPatients(filteredPatients);
+      setPatients(filteredPatients as Patient[]);
+
+      // If a patient was selected, refresh its reference from new list
+      if (selectedPatient) {
+        const refreshed = (filteredPatients as Patient[]).find(p => p.id === selectedPatient.id) || null;
+        setSelectedPatient(refreshed);
+      }
     } catch (error) {
       console.error('Error loading patients:', error);
     } finally {

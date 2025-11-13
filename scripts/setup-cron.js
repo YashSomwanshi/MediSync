@@ -115,9 +115,11 @@ Make sure to set these in your Supabase project settings:
 1. Go to your Supabase project dashboard
 2. Navigate to Settings > Edge Functions
 3. Add the following environment variables:
-   - \`RESEND_API_KEY\`: Your Resend API key for sending emails
-   - \`EMAIL_DOMAIN\`: (Optional) Your custom email domain
-   - \`EMAIL_FROM\`: (Optional) Custom sender email
+   - \`SMTP_HOST\`: smtp.gmail.com
+   - \`SMTP_PORT\`: 465
+   - \`SMTP_USERNAME\`: Your Gmail address (or App Password user)
+   - \`SMTP_PASSWORD\`: Gmail App Password (required for Gmail)
+   - \`SMTP_FROM\`: MediSync <youraddress@gmail.com>
 
 ## Email Service Setup
 

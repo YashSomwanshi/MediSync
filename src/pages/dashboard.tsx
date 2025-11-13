@@ -8,14 +8,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pill, Clock, CheckCircle, AlertCircle, LogOut, User, Bell, Settings, Users } from "lucide-react";
 import { Footer } from "@/components/ui/footer";
-import NotificationSettings from "@/components/notification/NotificationSettings";
-import MedicationTracker from "@/components/notification/MedicationTracker";
-import CaregiverLink from "@/components/notification/CaregiverLink";
-import CaregiverReports from "@/components/notification/CaregiverReports";
 import MedicationList from "@/components/medication/MedicationList";
 import MedicationSetupHelper from "@/components/medication/MedicationSetupHelper";
 import CaregiverDashboard from "@/components/caregiver/CaregiverDashboard";
-import { NotificationService } from "@/services/notificationService";
+import { MedicationService } from "@/services/medicationService";
+import ReminderScheduler from "@/components/reminders/ReminderScheduler";
+import TodaysTracker from "@/components/tracker/TodaysTracker";
+import CaregiverLink from "@/components/notification/CaregiverLink";
 
 interface Medication {
   id: string;
@@ -79,7 +78,7 @@ export default function Dashboard() {
       setMedications(medsData || []);
 
       // Load adherence stats
-      const stats = await NotificationService.getAdherenceStats(userId);
+      const stats = await MedicationService.getAdherenceStats(userId);
       setAdherenceStats(stats);
 
       // Check if we need to show setup helper (medications exist but no logs)
@@ -246,6 +245,7 @@ export default function Dashboard() {
           {/* Patient Dashboard Tabs */}
           {profile?.role === 'patient' && (
             <>
+              <ReminderScheduler userId={user?.id} />
               {/* Quick Stats */}
               <div className="grid md:grid-cols-4 gap-6">
                 <Card className="shadow-soft">
@@ -294,10 +294,9 @@ export default function Dashboard() {
               </div>
 
               <Tabs defaultValue="medications" className="space-y-6">
-                <TabsList className="grid w-full grid-cols-4">
+                <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="medications">Medications</TabsTrigger>
                   <TabsTrigger value="tracker">Today's Tracker</TabsTrigger>
-                  <TabsTrigger value="settings">Notifications</TabsTrigger>
                   <TabsTrigger value="caregivers">Caregivers</TabsTrigger>
                 </TabsList>
                 
@@ -319,11 +318,7 @@ export default function Dashboard() {
                 </TabsContent>
 
                 <TabsContent value="tracker">
-                  <MedicationTracker userId={user?.id} />
-                </TabsContent>
-
-                <TabsContent value="settings">
-                  <NotificationSettings userId={user?.id} />
+                  <TodaysTracker userId={user?.id} />
                 </TabsContent>
 
                 <TabsContent value="caregivers">
@@ -339,50 +334,7 @@ export default function Dashboard() {
           )}
 
           {/* Features Status */}
-          <Card className="shadow-soft">
-            <CardHeader>
-              <CardTitle>Features</CardTitle>
-              <CardDescription>
-                Current and upcoming features for your medication management
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="flex items-center space-x-3 p-3 border rounded-lg bg-green-50">
-                  <Bell className="w-5 h-5 text-green-600" />
-                  <div>
-                    <p className="font-medium">Email Notifications</p>
-                    <p className="text-sm text-muted-foreground">Missed dose alerts & reminders</p>
-                  </div>
-                  <Badge variant="default" className="ml-auto">Active</Badge>
-                </div>
-                <div className="flex items-center space-x-3 p-3 border rounded-lg bg-green-50">
-                  <CheckCircle className="w-5 h-5 text-green-600" />
-                  <div>
-                    <p className="font-medium">Medication Tracking</p>
-                    <p className="text-sm text-muted-foreground">Track doses and adherence</p>
-                  </div>
-                  <Badge variant="default" className="ml-auto">Active</Badge>
-                </div>
-                <div className="flex items-center space-x-3 p-3 border rounded-lg">
-                  <Clock className="w-5 h-5 text-primary" />
-                  <div>
-                    <p className="font-medium">Smart Scheduling</p>
-                    <p className="text-sm text-muted-foreground">Automated dose scheduling</p>
-                  </div>
-                  <Badge variant="secondary">Coming Soon</Badge>
-                </div>
-                <div className="flex items-center space-x-3 p-3 border rounded-lg">
-                  <Settings className="w-5 h-5 text-primary" />
-                  <div>
-                    <p className="font-medium">Advanced Analytics</p>
-                    <p className="text-sm text-muted-foreground">Detailed adherence reports</p>
-                  </div>
-                  <Badge variant="secondary">Coming Soon</Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Removed Features card */}
         </div>
       </main>
       

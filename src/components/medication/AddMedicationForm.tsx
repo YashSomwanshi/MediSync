@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ interface AddMedicationFormProps {
   onOpenChange: (open: boolean) => void
   onSuccess: () => void
   userId: string
+  medication?: any // optional, when provided we edit
 }
 
 interface MedicationData {
@@ -32,7 +33,7 @@ interface ScheduleData {
   end_date?: string
 }
 
-export default function AddMedicationForm({ open, onOpenChange, onSuccess, userId }: AddMedicationFormProps) {
+export default function AddMedicationForm({ open, onOpenChange, onSuccess, userId, medication }: AddMedicationFormProps) {
   const [medicationData, setMedicationData] = useState<MedicationData>({
     name: '',
     dosage: '',
@@ -47,6 +48,27 @@ export default function AddMedicationForm({ open, onOpenChange, onSuccess, userI
     days_of_week: [1, 2, 3, 4, 5, 6, 7], // All days by default
     start_date: new Date().toISOString().split('T')[0]
   })
+
+  useEffect(() => {
+    if (!medication) return
+    // Initialize state from existing medication
+    setMedicationData({
+      name: medication.name || '',
+      dosage: medication.dosage || '',
+      unit: medication.unit || 'mg',
+      instructions: medication.instructions || '',
+      prescriber: medication.prescriber || ''
+    })
+    const sched = ((medication as any).medication_schedules && (medication as any).medication_schedules[0]) || null
+    if (sched) {
+      setScheduleData({
+        time_of_day: sched.time_of_day || '',
+        frequency: sched.frequency || 'daily',
+        days_of_week: sched.days_of_week || [1,2,3,4,5,6,7],
+        start_date: (sched.start_date || new Date().toISOString().split('T')[0])
+      })
+    }
+  }, [medication])
 
   const [saving, setSaving] = useState(false)
   const { toast } = useToast()
@@ -95,8 +117,45 @@ export default function AddMedicationForm({ open, onOpenChange, onSuccess, userI
 
     setSaving(true)
     try {
+      if (medication && medication.id) {
+        // EDIT: update medication and its (first) schedule
+        const { error: medUpdateError } = await supabase
+          .from('medications')
+          .update({
+            name: medicationData.name,
+            dosage: medicationData.dosage,
+            unit: medicationData.unit,
+            instructions: medicationData.instructions || null,
+            prescriber: medicationData.prescriber || null
+          })
+          .eq('id', medication.id)
+        if (medUpdateError) throw medUpdateError
+
+        // Update first schedule for this medication if exists
+        const firstSchedule = (medication.medication_schedules && medication.medication_schedules[0]) || null
+        if (firstSchedule) {
+          const { error: schedUpdateError } = await supabase
+            .from('medication_schedules')
+            .update({
+              time_of_day: scheduleData.time_of_day,
+              frequency: scheduleData.frequency,
+              days_of_week: scheduleData.days_of_week,
+              start_date: scheduleData.start_date,
+              end_date: scheduleData.end_date || null
+            })
+            .eq('id', firstSchedule.id)
+          if (schedUpdateError) throw schedUpdateError
+        }
+
+        toast({ title: 'Updated', description: 'Medication updated successfully' })
+        onOpenChange(false)
+        onSuccess()
+        return
+      }
+
+      // CREATE: existing logic
       // Create medication
-      const { data: medication, error: medError } = await supabase
+      const { data: createdMedication, error: medError } = await supabase
         .from('medications')
         .insert({
           patient_id: userId,
@@ -115,7 +174,7 @@ export default function AddMedicationForm({ open, onOpenChange, onSuccess, userI
       const { error: scheduleError } = await supabase
         .from('medication_schedules')
         .insert({
-          medication_id: medication.id,
+          medication_id: createdMedication.id,
           time_of_day: scheduleData.time_of_day,
           frequency: scheduleData.frequency,
           days_of_week: scheduleData.days_of_week,
@@ -126,7 +185,7 @@ export default function AddMedicationForm({ open, onOpenChange, onSuccess, userI
       if (scheduleError) throw scheduleError
 
       // Generate medication logs for the next 30 days
-      await generateMedicationLogs(medication.id, scheduleData)
+      await generateMedicationLogs(createdMedication.id, scheduleData)
 
       toast({
         title: 'Success',
@@ -226,10 +285,10 @@ export default function AddMedicationForm({ open, onOpenChange, onSuccess, userI
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Plus className="w-5 h-5" />
-            Add New Medication
+            {medication ? 'Edit Medication' : 'Add New Medication'}
           </DialogTitle>
           <DialogDescription>
-            Add a new medication with its dosage and schedule information
+            {medication ? 'Update your medication and schedule details' : 'Add a new medication with its dosage and schedule information'}
           </DialogDescription>
         </DialogHeader>
 

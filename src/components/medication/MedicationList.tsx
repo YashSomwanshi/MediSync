@@ -35,6 +35,7 @@ interface MedicationListProps {
 
 export default function MedicationList({ medications, userId, onMedicationsChange }: MedicationListProps) {
   const [showAddForm, setShowAddForm] = useState(false)
+  const [editTarget, setEditTarget] = useState<Medication | null>(null)
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; medication: Medication | null }>({
     open: false,
     medication: null
@@ -175,7 +176,7 @@ export default function MedicationList({ medications, userId, onMedicationsChang
                     </div>
                     
                     <div className="flex items-center gap-2 ml-4">
-                      <Button variant="ghost" size="sm">
+                      <Button variant="ghost" size="sm" onClick={() => setEditTarget(medication)}>
                         <Edit className="w-4 h-4" />
                       </Button>
                       <Button 
@@ -197,10 +198,11 @@ export default function MedicationList({ medications, userId, onMedicationsChang
 
       {/* Add Medication Form */}
       <AddMedicationForm
-        open={showAddForm}
-        onOpenChange={setShowAddForm}
+        open={showAddForm || !!editTarget}
+        onOpenChange={(open) => { if (!open) { setShowAddForm(false); setEditTarget(null) } else { setShowAddForm(true) } }}
         onSuccess={onMedicationsChange}
         userId={userId}
+        medication={editTarget || undefined}
       />
 
       {/* Delete Confirmation Dialog */}

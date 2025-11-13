@@ -40,30 +40,24 @@ export default function AuthCallbackHandler() {
             }
 
             // Process pending caregiver invitations if this is a caregiver
-            if (data.user.user_metadata?.role === 'caregiver' || data.user.email) {
-              try {
-                console.log('Processing pending invitations for caregiver:', data.user.email)
-                const result = await CaregiverService.processPendingInvitations(data.user.id, data.user.email || '')
-                console.log('Processed invitations result:', result)
-                if (result.length > 0) {
-                  console.log('Successfully linked caregiver to', result.length, 'patients')
-                }
-              } catch (error) {
-                console.error('Error processing pending invitations:', error)
-              }
-            }
+            await CaregiverService.processPendingInvitations(data.user.id)
 
-            // Remove query params from URL
-            const cleanUrl = location.pathname
-            window.history.replaceState({}, '', cleanUrl)
             navigate('/dashboard')
+          } else {
+            navigate('/')
           }
-        } catch {
-          // ignore; user can try manual sign-in
+        } catch (error) {
+          console.error('Error handling auth callback:', error)
+          navigate('/')
         }
       })()
+    } else if (type === 'recovery') {
+      // Password recovery - navigate to dashboard or profile update
+      navigate('/dashboard')
+    } else {
+      navigate('/')
     }
-  }, [location, navigate])
+  }, [navigate, location])
 
   return null
 }
